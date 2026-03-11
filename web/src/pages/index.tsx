@@ -26,6 +26,10 @@ export default function Home() {
 
   return (
     <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
+      <a href="/snake.html" style={{ display: "inline-block", marginBottom: "12px" }}>
+        打开 Python 贪吃蛇小游戏
+      </a>
+      <br />
       <input value={a} onChange={(e) => setA(e.target.value)} placeholder="A" />
       <select value={operator} onChange={(e) => setOperator(e.target.value)}>
         <option value="+">+</option>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Python 贪吃蛇</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #111827;
+        color: #e5e7eb;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .panel {
+        text-align: center;
+        padding: 20px;
+        border-radius: 14px;
+        background: #1f2937;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      canvas {
+        margin-top: 12px;
+        border: 2px solid #4b5563;
+        background: #030712;
+      }
+      .hint {
+        margin-top: 10px;
+        color: #9ca3af;
+        font-size: 14px;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/brython@3.12.3/brython.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/brython@3.12.3/brython_stdlib.js"></script>
+  </head>
+  <body onload="brython()">
+    <div class="panel">
+      <h1>🐍 Python 贪吃蛇</h1>
+      <div id="score">分数：0</div>
+      <canvas id="game" width="400" height="400"></canvas>
+      <div class="hint">方向键/WASD 控制，撞墙或撞到自己会结束，按 R 重新开始。</div>
+    </div>
+
+    <script type="text/python">
+from browser import document, window
+import random
+
+canvas = document["game"]
+ctx = canvas.getContext("2d")
+score_el = document["score"]
+
+GRID = 20
+CELLS = canvas.width // GRID
+BASE_SPEED = 120
+
+
+def reset_game():
+    global snake, direction, next_direction, food, score, game_over
+    snake = [{"x": CELLS // 2, "y": CELLS // 2}]
+    direction = {"x": 1, "y": 0}
+    next_direction = direction.copy()
+    score = 0
+    game_over = False
+    place_food()
+    score_el.text = f"分数：{score}"
+
+
+def place_food():
+    global food
+    while True:
+        candidate = {"x": random.randrange(CELLS), "y": random.randrange(CELLS)}
+        if candidate not in snake:
+            food = candidate
+            return
+
+
+def draw_cell(x, y, color):
+    ctx.fillStyle = color
+    ctx.fillRect(x * GRID + 1, y * GRID + 1, GRID - 2, GRID - 2)
+
+
+def render():
+    ctx.fillStyle = "#030712"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+    draw_cell(food["x"], food["y"], "#ef4444")
+
+    for i, part in enumerate(snake):
+        draw_cell(part["x"], part["y"], "#22c55e" if i == 0 else "#16a34a")
+
+    if game_over:
+        ctx.fillStyle = "rgba(0, 0, 0, 0.6)"
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = "#f9fafb"
+        ctx.font = "bold 28px sans-serif"
+        ctx.textAlign = "center"
+        ctx.fillText("游戏结束", canvas.width // 2, canvas.height // 2 - 8)
+        ctx.font = "16px sans-serif"
+        ctx.fillText("按 R 重新开始", canvas.width // 2, canvas.height // 2 + 20)
+
+
+def tick():
+    global direction, next_direction, game_over, score
+
+    if game_over:
+        render()
+        return
+
+    direction = next_direction.copy()
+    head = snake[0]
+    new_head = {"x": head["x"] + direction["x"], "y": head["y"] + direction["y"]}
+
+    hits_wall = new_head["x"] < 0 or new_head["x"] >= CELLS or new_head["y"] < 0 or new_head["y"] >= CELLS
+    hits_self = new_head in snake
+
+    if hits_wall or hits_self:
+        game_over = True
+        render()
+        return
+
+    snake.insert(0, new_head)
+
+    if new_head == food:
+        score += 1
+        score_el.text = f"分数：{score}"
+        place_food()
+    else:
+        snake.pop()
+
+    render()
+
+
+def on_keydown(event):
+    global next_direction
+
+    key = event.key.lower()
+    desired = None
+
+    if key in ["arrowup", "w"]:
+        desired = {"x": 0, "y": -1}
+    elif key in ["arrowdown", "s"]:
+        desired = {"x": 0, "y": 1}
+    elif key in ["arrowleft", "a"]:
+        desired = {"x": -1, "y": 0}
+    elif key in ["arrowright", "d"]:
+        desired = {"x": 1, "y": 0}
+    elif key == "r":
+        reset_game()
+        render()
+        return
+
+    if desired:
+        reverse = desired["x"] == -direction["x"] and desired["y"] == -direction["y"]
+        if not reverse:
+            next_direction = desired
+
+
+reset_game()
+render()
+document.bind("keydown", on_keydown)
+window.setInterval(tick, BASE_SPEED)
+    </script>
+  </body>
+</html>
